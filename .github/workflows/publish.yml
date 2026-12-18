@@ -1,0 +1,59 @@
+name: Publish PanelPrefix
+on:
+  release:
+    types: [published]
+permissions:
+  contents: read
+concurrency:
+  group: publish-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.repository == 'saurabhmehta1310/panelprefix' && !github.event.release.prerelease
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build clean distributions
+        run: |
+          python -m pip install build twine check-wheel-contents
+          python -m build
+          python -m twine check --strict dist/*
+          check-wheel-contents dist/*.whl
+      - name: Check the installed wheel and tag
+        run: |
+          python -m pip install dist/*.whl pytest
+          python - <<'PY'
+          import os, panelprefix
+          from importlib.metadata import version
+          v = version("panelprefix")
+          if os.environ["GITHUB_REF_NAME"] != "v" + v or v != panelprefix.__version__:
+              raise SystemExit("Release tag, package and module versions must match")
+          PY
+          python -m pytest -q tests
+          python examples/quickstart.py
+          python -m pip install anndata highspy pandas
+          python -m pytest -q tests
+          python examples/anndata_demo.py
+          (cd research && python atlas/sharp.py && python atlas/audit.py && python atlas/test_depth.py)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: distributions
+          path: dist/
+          if-no-files-found: error
+  publish:
+    needs: verify
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: distributions
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1

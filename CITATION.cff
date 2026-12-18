@@ -1,0 +1,15 @@
+cff-version: 1.2.0
+message: "For reproducibility, cite the version of PanelPrefix used and the method manuscript if it is publicly available."
+title: "PanelPrefix"
+type: software
+version: "0.1.0"
+authors:
+  - name: "PanelPrefix contributors"
+license: MIT
+abstract: "Partial column indexes for batched sparse matrix projections with a configurable posting budget."
+keywords:
+  - sparse matrices
+  - partial indexing
+  - batched queries
+  - AnnData
+repository-code: "https://github.com/saurabhmehta1310/panelprefix"
